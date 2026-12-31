@@ -5118,7 +5118,7 @@ async function boot(){
   if (q.j) {
     let payload = null;
     try { payload = peekVoucher(q.j); } catch(_) {}
-    if (payload && payload.k === "j" && payload.c && payload.c.k) {
+    if (payload && payload.k === "j" && payload.c) {
       const existing = Card.load();
       if (existing && existing.id === (payload.id || existing.id) && existing.cfg.k === payload.c.k && payload.id) {
         /* reemisión de la misma tarjeta: actualizamos sellos y config */

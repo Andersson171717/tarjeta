@@ -3966,14 +3966,16 @@ const Admin = {
 
   start(){
     Shop.load();
-    const fresh = !Shop.cfg;
     this.cfg = cfgOf(Shop.cfg || null);
-    if (fresh) {
-      /* Sin programa creado todavía: toma el diseño publicado en el sitio. */
-      fetchBrand().then(bd => {
-        if (bd && adoptBrand(this.cfg, bd)) { applyBranding(this.cfg); this.render(); }
-      });
-    }
+    /* El diseño publicado en el sitio manda: el panel lo adopta al abrirse. */
+    fetchBrand().then(bd => {
+      if (bd && adoptBrand(this.cfg, bd)) {
+        if (Shop.cfg) Shop.setCfg(this.cfg);
+        applyBranding(this.cfg);
+        this.refresh(); this.render();
+        toast("Diseño actualizado", "ok");
+      }
+    });
     this.privJwk = Shop.privJwk || LS.get(K_KEY, null);
     const go = () => { this.refresh(); this.render(); };
     if (this.privJwk) {
@@ -4779,7 +4781,7 @@ const Admin = {
 
     const pub = el("div","card");
     const ph = el("div","card-h"); ph.appendChild(el("h3","","Enviar este diseño a tus clientes")); pub.appendChild(ph);
-    pub.appendChild(el("p","small muted","Guardar el diseño lo aplica a las tarjetas nuevas. Para que les llegue también a quienes ya tienen la suya descargada, cópialo y pásamelo: yo lo publico en tu sitio y sus tarjetas se actualizan solas al abrirlas."));
+    pub.appendChild(el("p","small muted","El diseño publicado en tu sitio manda: al abrir la app, este panel y las tarjetas de tus clientes lo adoptan. Si cambias algo aquí, cópialo y pásamelo para publicarlo; si no, volverá al publicado la próxima vez que abras."));
     const pb = el("button","btn block");
     pb.textContent = "Copiar diseño para publicar";
     pb.style.marginTop = "12px";

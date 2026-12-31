@@ -3428,25 +3428,25 @@ function packCfg(cfg){
 }
 
 const DEFAULT_CFG = {
-  n: "Mi Negocio",          // nombre
-  g: "Tarjeta de sellos",   // lema
-  r: "1 producto gratis",   // premio
+  n: "Unbroken Athletic",   // nombre
+  g: "Hecho para seguir",   // lema
+  r: "1 shaker de regalo",  // premio
   t: 10,                    // sellos totales
   w: 2,                     // sellos de bienvenida
-  c: "#b4502a",             // color de fondo
-  a: "",                    // color de acento (vacío = automático)
-  e: "☕",                  // emoji / logo
+  c: "#080808",             // color de fondo
+  a: "#d4ff43",             // color de acento
+  e: "💪",                  // emoji / logo
   k: ""                     // clave pública
 };
 function cfgOf(o){
   const c = Object.assign({}, DEFAULT_CFG, o || {});
   c.t = Math.max(4, Math.min(24, parseInt(c.t, 10) || 10));
   c.w = Math.max(0, Math.min(c.t, parseInt(c.w, 10) || 0));
-  c.n = String(c.n || "Mi Negocio").slice(0, 40);
+  c.n = String(c.n || "Unbroken Athletic").slice(0, 40);
   c.g = String(c.g || "").slice(0, 60);
   c.r = String(c.r || "").slice(0, 80);
   c.e = String(c.e || "☕").slice(0, 4);
-  c.c = /^#[0-9a-fA-F]{3,8}$/.test(String(c.c)) ? c.c : "#b4502a";
+  c.c = /^#[0-9a-fA-F]{3,8}$/.test(String(c.c)) ? c.c : "#080808";
   c.a = /^#[0-9a-fA-F]{3,8}$/.test(String(c.a)) ? c.a : "";
   c.k = String(c.k || "");
   return c;
@@ -4034,10 +4034,10 @@ const Admin = {
     c.appendChild(p);
 
     const f1 = el("div","field"); f1.appendChild(el("label","","Nombre del negocio"));
-    const iN = el("input","input"); iN.value = this.cfg.n; iN.placeholder="Ej. Café Luna"; f1.appendChild(iN); c.appendChild(f1);
+    const iN = el("input","input"); iN.value = this.cfg.n; iN.placeholder="Ej. Unbroken Athletic"; f1.appendChild(iN); c.appendChild(f1);
 
     const f2 = el("div","field"); f2.appendChild(el("label","","Premio al completar"));
-    const iR = el("input","input"); iR.value = this.cfg.r; iR.placeholder="Ej. 1 café gratis"; f2.appendChild(iR); c.appendChild(f2);
+    const iR = el("input","input"); iR.value = this.cfg.r; iR.placeholder="Ej. 1 shaker de regalo"; f2.appendChild(iR); c.appendChild(f2);
 
     const row = el("div","row2");
     const f3 = el("div","field"); f3.appendChild(el("label","","Sellos totales"));
@@ -4057,8 +4057,8 @@ const Admin = {
         Shop.setKey(kp.privJwk);
 
         this.cfg = cfgOf({
-          n: (iN.value||"").trim() || "Mi Negocio",
-          r: (iR.value||"").trim() || "1 producto gratis",
+          n: (iN.value||"").trim() || "Unbroken Athletic",
+          r: (iR.value||"").trim() || "1 shaker de regalo",
           t: Math.max(4, Math.min(24, parseInt(iT.value,10) || 10)),
           w: Math.max(0, Math.min(10, parseInt(iW.value,10) || 0)),
           c: this.cfg.c, e: this.cfg.e, g: this.cfg.g,

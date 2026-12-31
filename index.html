@@ -3587,6 +3587,18 @@ const Card = {
     return { ok:false, msg:"Código incorrecto o ya usado." };
   },
 
+  /** Al abrirse, adopta el diseño publicado por la tienda. */
+  async syncBrand(){
+    const d = this.data;
+    if (!d) return;
+    const brand = await fetchBrand();
+    if (!adoptBrand(d.cfg, brand)) return;
+    if (d.stamps > d.cfg.t) d.stamps = d.cfg.t;   // nunca más sellos de los que caben
+    this.save();
+    this.render(0);
+    toast("Tarjeta actualizada por " + d.cfg.n, "ok");
+  },
+
   render(justStamped){
     const d = this.data, cfg = d.cfg;
     applyBranding(cfg);
@@ -3954,7 +3966,14 @@ const Admin = {
 
   start(){
     Shop.load();
+    const fresh = !Shop.cfg;
     this.cfg = cfgOf(Shop.cfg || null);
+    if (fresh) {
+      /* Sin programa creado todavía: toma el diseño publicado en el sitio. */
+      fetchBrand().then(bd => {
+        if (bd && adoptBrand(this.cfg, bd)) { applyBranding(this.cfg); this.render(); }
+      });
+    }
     this.privJwk = Shop.privJwk || LS.get(K_KEY, null);
     const go = () => { this.refresh(); this.render(); };
     if (this.privJwk) {
@@ -4758,6 +4777,20 @@ const Admin = {
     c.appendChild(save);
     stack.appendChild(c);
 
+    const pub = el("div","card");
+    const ph = el("div","card-h"); ph.appendChild(el("h3","","Enviar este diseño a tus clientes")); pub.appendChild(ph);
+    pub.appendChild(el("p","small muted","Guardar el diseño lo aplica a las tarjetas nuevas. Para que les llegue también a quienes ya tienen la suya descargada, cópialo y pásamelo: yo lo publico en tu sitio y sus tarjetas se actualizan solas al abrirlas."));
+    const pb = el("button","btn block");
+    pb.textContent = "Copiar diseño para publicar";
+    pb.style.marginTop = "12px";
+    pb.onclick = () => {
+      const brand = {};
+      BRAND_FIELDS.forEach(f => { brand[f] = this.cfg[f]; });
+      copy(JSON.stringify(brand), "Diseño copiado");
+    };
+    pub.appendChild(pb);
+    stack.appendChild(pub);
+
     const share = el("div","card");
     const sh = el("div","card-h"); sh.appendChild(el("h3","","Dar de alta clientes")); share.appendChild(sh);
     const b1 = el("button","btn block primary","🖨 Cartel QR de registro");
@@ -4985,6 +5018,39 @@ function paintCard(node, bg, accent){
   node.style.setProperty("--acc-96", "rgba(" + ar + "," + ag + "," + ab + ",.96)");
 }
 
+/* ------------------------------------------------------------------
+   MARCA CENTRAL. El sitio puede publicar un archivo marca.json con el
+   diseño del negocio. Cada tarjeta lo consulta al abrirse y adopta los
+   cambios, sin tocar nunca los sellos, el nombre del cliente ni su
+   clave. Sin conexión, o si el archivo no existe, no pasa nada.
+   ------------------------------------------------------------------ */
+const BRAND_FIELDS = ["n","g","r","t","w","c","a","e"];
+
+async function fetchBrand(){
+  try {
+    const r = await fetch("marca.json?t=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return (j && typeof j === "object") ? j : null;
+  } catch(_) { return null; }
+}
+
+/** Mezcla la marca publicada en la tarjeta. Devuelve true si cambió algo. */
+function adoptBrand(target, brand){
+  if (!brand) return false;
+  let changed = false;
+  const next = Object.assign({}, target);
+  BRAND_FIELDS.forEach(f => {
+    if (brand[f] === undefined || brand[f] === null) return;
+    if (String(next[f]) !== String(brand[f])) { next[f] = brand[f]; changed = true; }
+  });
+  if (!changed) return false;
+  const clean = cfgOf(next);
+  clean.k = target.k || "";          // la clave nunca viene de fuera
+  BRAND_FIELDS.forEach(f => { target[f] = clean[f]; });
+  return true;
+}
+
 /** ¿Se está ejecutando dentro del visor de artefactos de Claude? */
 function inClaudeViewer(){
   try { return !!window.claude || /claudeusercontent|\.frame\./.test(location.hostname); }
@@ -5080,6 +5146,7 @@ async function boot(){
     history.replaceState(null, "", baseUrl() + "#card");
     Card.render(res.ok ? (res.added || 1) : 0);
     setTimeout(() => toast(res.msg, res.ok ? "ok" : "err"), 250);
+    Card.syncBrand();
     return;
   }
 
@@ -5098,7 +5165,7 @@ async function boot(){
   if (q.admin !== undefined || q.panel !== undefined) { Admin.start(); return; }
 
   /* 4. tarjeta guardada en este teléfono */
-  if (Card.load()) { Card.render(0); return; }
+  if (Card.load()) { Card.render(0); Card.syncBrand(); return; }
 
   /* 5. por defecto: panel de la tienda */
   Admin.start();

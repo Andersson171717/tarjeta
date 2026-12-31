@@ -241,7 +241,7 @@
   .crow:active{background:var(--surface-2)}
   .avatar{
     width:38px;height:38px;border-radius:11px;flex:none;display:grid;place-items:center;
-    font-weight:650;font-size:.9rem;background:var(--accent-soft);color:var(--accent)
+    font-weight:650;font-size:.9rem;background:var(--accent-soft);color:var(--text)
   }
   .crow-main{flex:1;min-width:0}
   .crow-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -4917,6 +4917,14 @@ function applyBranding(cfg){
     if (tc) tc.setAttribute("content", cfg.c);
     const atc = document.querySelector('meta[name="apple-mobile-web-app-title"]');
     if (atc) atc.setAttribute("content", String(cfg.n).slice(0, 16));
+    /* el panel entero toma los colores del negocio */
+    const brand = /^#[0-9a-fA-F]{3,8}$/.test(String(cfg.a || "")) ? cfg.a : cfg.c;
+    const [br,bg2,bb] = hexRGB(brand);
+    const root = document.documentElement.style;
+    root.setProperty("--accent", brand);
+    root.setProperty("--accent-ink", inkFor(brand));
+    root.setProperty("--accent-soft", "rgba(" + br + "," + bg2 + "," + bb + ",.14)");
+
     const icon = iconDataURL(cfg);
     if (icon) {
       let ti = document.querySelector('link[rel="apple-touch-icon"]');
